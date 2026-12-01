@@ -36,7 +36,7 @@ export default function PasswordResetPage() {
             Отправить ссылку
           </button>
         </form>
-        <Link className="text-button" href="/login">
+        <Link className="text-button" href="/projects">
           Вернуться ко входу
         </Link>
       </section>
