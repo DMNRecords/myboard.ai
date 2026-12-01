@@ -79,11 +79,23 @@ export async function getOwnedProject(
 
 export async function createOwnedProject(
   database: DatabaseClient,
-  input: { ownerId: string; title: string; language: ProjectLanguage }
+  input: {
+    ownerId: string;
+    title: string;
+    language: ProjectLanguage;
+    description?: string | null;
+    style?: string | null;
+  }
 ): Promise<GameProject> {
   const { data, error } = await database
     .from("game_projects")
-    .insert({ owner_id: input.ownerId, title: input.title, language: input.language })
+    .insert({
+      owner_id: input.ownerId,
+      title: input.title,
+      language: input.language,
+      description: input.description ?? null,
+      style: input.style ?? null
+    })
     .select(projectColumns)
     .single();
 
@@ -109,6 +121,33 @@ export async function renameOwnedProject(
     .maybeSingle();
 
   throwOnDatabaseError(error, "rename");
+
+  return data ? mapGameProject(data) : null;
+}
+
+export async function updateOwnedProjectSettings(
+  database: DatabaseClient,
+  input: {
+    ownerId: string;
+    projectId: string;
+    description: string;
+    language: ProjectLanguage;
+    style: string;
+  }
+): Promise<GameProject | null> {
+  const { data, error } = await database
+    .from("game_projects")
+    .update({
+      description: input.description,
+      language: input.language,
+      style: input.style
+    })
+    .eq("id", input.projectId)
+    .eq("owner_id", input.ownerId)
+    .select(projectColumns)
+    .maybeSingle();
+
+  throwOnDatabaseError(error, "update settings for");
 
   return data ? mapGameProject(data) : null;
 }
