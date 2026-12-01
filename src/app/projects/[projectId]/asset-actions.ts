@@ -148,8 +148,12 @@ export async function generateGameVisualAction(formData: FormData): Promise<Imag
         return { status: "error", notice: "imageKey" };
       }
 
-      if (error.status === 429) {
+      if (error.status === 402 || error.status === 429) {
         return { status: "error", notice: "imageLimit" };
+      }
+
+      if (error.status === 400 || error.status === 404) {
+        return { status: "error", notice: "imageSetup" };
       }
     }
 
@@ -271,8 +275,12 @@ export async function generateCardVisualAction(formData: FormData): Promise<Imag
         return { status: "error", notice: "imageKey" };
       }
 
-      if (error.status === 429) {
+      if (error.status === 402 || error.status === 429) {
         return { status: "error", notice: "imageLimit" };
+      }
+
+      if (error.status === 400 || error.status === 404) {
+        return { status: "error", notice: "imageSetup" };
       }
     }
 

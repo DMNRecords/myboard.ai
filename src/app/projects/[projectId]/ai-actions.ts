@@ -129,7 +129,7 @@ export async function sendAiMessageAction(formData: FormData): Promise<AiActionR
         return { status: "error", notice: "aiKey" };
       }
 
-      if (error.status === 429) {
+      if (error.status === 402 || error.status === 429) {
         return { status: "error", notice: "aiLimit" };
       }
 
