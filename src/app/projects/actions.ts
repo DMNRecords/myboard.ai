@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { getCurrentUser } from "@/lib/auth/current-user";
+import { hasSupabasePublicConfig } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
   archiveOwnedProject,
@@ -26,6 +27,8 @@ import { isGameVisualStyle } from "@/modules/projects/domain/game-style";
 
 export type ProjectActionResult =
   { status: "error"; message: string } | { status: "success"; message: string; projectId?: string };
+
+export type GuestSessionActionResult = { status: "error"; message: string } | { status: "success" };
 
 function getFormString(formData: FormData, field: string): string {
   const value = formData.get(field);
@@ -57,11 +60,54 @@ function normalizeStyle(value: string): string | null {
   return isGameVisualStyle(value) ? value : null;
 }
 
+export async function startGuestSessionAction(): Promise<GuestSessionActionResult> {
+  if (!hasSupabasePublicConfig()) {
+    return {
+      status: "error",
+      message: "Гостевая студия пока не подключена к Supabase. Проверьте настройки проекта."
+    };
+  }
+
+  const currentUser = await getCurrentUser();
+
+  if (currentUser) {
+    return { status: "success" };
+  }
+
+  try {
+    const database = await createSupabaseServerClient();
+    const { error } = await database.auth.signInAnonymously();
+
+    if (error) {
+      const anonymousSignInIsDisabled =
+        /anonymous.*(?:disable|enable)|(?:disable|enable).*anonymous/i.test(error.message);
+
+      return {
+        status: "error",
+        message: anonymousSignInIsDisabled
+          ? "Гостевой режим выключен. В Supabase включите Allow anonymous sign-ins и повторите попытку."
+          : "Не удалось открыть гостевую студию. Проверьте подключение и настройки Supabase, затем повторите попытку."
+      };
+    }
+
+    revalidatePath("/projects");
+    return { status: "success" };
+  } catch {
+    return {
+      status: "error",
+      message: "Не удалось открыть гостевую студию. Проверьте соединение и повторите попытку."
+    };
+  }
+}
+
 export async function createProjectAction(formData: FormData): Promise<ProjectActionResult> {
   const context = await getActionContext();
 
   if (!context) {
-    return { status: "error", message: "Для создания проекта войдите в аккаунт." };
+    return {
+      status: "error",
+      message: "Гостевая студия ещё подключается. Повторите попытку через секунду."
+    };
   }
 
   const language = getFormString(formData, "language");
@@ -98,7 +144,10 @@ export async function renameProjectAction(formData: FormData): Promise<ProjectAc
   const context = await getActionContext();
 
   if (!context) {
-    return { status: "error", message: "Для изменения проекта войдите в аккаунт." };
+    return {
+      status: "error",
+      message: "Гостевая студия ещё подключается. Повторите попытку через секунду."
+    };
   }
 
   const projectId = getFormString(formData, "projectId");
@@ -130,7 +179,10 @@ export async function archiveProjectAction(formData: FormData): Promise<ProjectA
   const projectId = getFormString(formData, "projectId");
 
   if (!context) {
-    return { status: "error", message: "Для архивирования проекта войдите в аккаунт." };
+    return {
+      status: "error",
+      message: "Гостевая студия ещё подключается. Повторите попытку через секунду."
+    };
   }
 
   if (!projectId) {
@@ -160,7 +212,10 @@ export async function deleteProjectAction(formData: FormData): Promise<ProjectAc
   const projectId = getFormString(formData, "projectId");
 
   if (!context) {
-    return { status: "error", message: "Для удаления проекта войдите в аккаунт." };
+    return {
+      status: "error",
+      message: "Гостевая студия ещё подключается. Повторите попытку через секунду."
+    };
   }
 
   if (!projectId) {

@@ -7,7 +7,7 @@ import { getProjectIdea } from "@/modules/projects/domain/game-brief";
 
 import { archiveProjectAction, deleteProjectAction, renameProjectAction } from "./actions";
 import { GameCreatorWizard } from "./game-creator-wizard";
-import { signOutAction } from "../login/actions";
+import { GuestStudioStarter } from "./guest-studio-starter";
 
 export const dynamic = "force-dynamic";
 
@@ -55,7 +55,7 @@ export default async function ProjectsPage({
   const user = await getCurrentUser();
 
   if (!user) {
-    redirect("/login");
+    return <GuestStudioStarter />;
   }
 
   const projects = await getOwnedProjects(user.id);
@@ -75,11 +75,7 @@ export default async function ProjectsPage({
           </span>
         </Link>
         <span className="studio-page-name">Мои игры</span>
-        <form action={signOutAction}>
-          <button className="studio-signout" type="submit">
-            Выйти
-          </button>
-        </form>
+        <span className="studio-session-note">Моя студия</span>
       </header>
 
       <section className="studio-projects-intro" aria-labelledby="projects-title">
@@ -89,6 +85,9 @@ export default async function ProjectsPage({
           Опишите любую идею — AI превратит её в оригинальную экономическую игру с полем,
           карточками, валютой и готовым комплектом для печати.
         </p>
+        <small className="studio-guest-hint">
+          Проекты сохраняются в этом браузере — возвращайтесь к ним в любое время.
+        </small>
         {message ? (
           <p className="notice" role="status">
             {message}

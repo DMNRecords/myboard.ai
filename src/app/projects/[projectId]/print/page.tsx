@@ -66,7 +66,7 @@ export default async function PrintPreviewPage({
   const user = await getCurrentUser();
 
   if (!user) {
-    redirect("/login");
+    redirect("/projects");
   }
 
   const { projectId } = await params;

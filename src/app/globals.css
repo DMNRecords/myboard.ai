@@ -2058,6 +2058,84 @@ textarea {
   line-height: 1.4;
 }
 
+.guest-studio-page {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 18% 22%, rgb(116 70 232 / 0.2), transparent 28rem),
+    radial-gradient(circle at 84% 78%, rgb(255 163 100 / 0.26), transparent 26rem), #fffaf6;
+  color: #181735;
+  padding: 1.5rem;
+}
+
+.guest-studio-card {
+  display: grid;
+  width: min(100%, 34rem);
+  justify-items: center;
+  gap: 1rem;
+  border: 1px solid rgb(112 68 232 / 0.18);
+  border-radius: 1.75rem;
+  background: rgb(255 255 255 / 0.84);
+  box-shadow: 0 1.5rem 4rem rgb(51 34 98 / 0.14);
+  padding: clamp(2rem, 6vw, 3.75rem);
+  text-align: center;
+}
+
+.guest-studio-mark {
+  display: grid;
+  width: 3.5rem;
+  height: 3.5rem;
+  place-items: center;
+  border-radius: 1.15rem;
+  background: linear-gradient(145deg, #6f43e6, #9c72ff);
+  box-shadow: 0 0.7rem 1.6rem rgb(112 68 232 / 0.26);
+  color: white;
+  font-size: 1.5rem;
+}
+
+.guest-studio-card .section-kicker,
+.guest-studio-card h1,
+.guest-studio-card p,
+.guest-studio-card small {
+  margin: 0;
+}
+
+.guest-studio-card h1 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(2rem, 5vw, 3.35rem);
+  letter-spacing: -0.055em;
+  line-height: 0.95;
+}
+
+.guest-studio-card > p:not(.section-kicker) {
+  max-width: 29rem;
+  color: #625d73;
+  line-height: 1.6;
+}
+
+.guest-studio-card small {
+  color: #777184;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.guest-studio-loader {
+  width: 2.1rem;
+  height: 2.1rem;
+  border: 0.22rem solid #e0d5ff;
+  border-right-color: #6f43e6;
+  border-radius: 50%;
+  animation: guest-studio-spin 0.85s linear infinite;
+}
+
+@keyframes guest-studio-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .compact-game-art {
   display: grid;
   min-width: 0;
@@ -2145,16 +2223,9 @@ textarea {
   font-weight: 800;
 }
 
-.studio-app-header form {
+.studio-session-note {
   justify-self: end;
-}
-
-.studio-signout {
-  border: 0;
-  background: transparent;
   color: #625d73;
-  cursor: pointer;
-  font: inherit;
   font-size: 0.85rem;
   font-weight: 700;
 }
@@ -2186,6 +2257,12 @@ textarea {
   margin: 0;
   color: #635f74;
   line-height: 1.55;
+}
+
+.studio-guest-hint {
+  color: #777184;
+  font-size: 0.82rem;
+  line-height: 1.45;
 }
 
 .idea-start {

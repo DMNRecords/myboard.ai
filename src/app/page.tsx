@@ -1,11 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 
-import { getCurrentUser } from "@/lib/auth/current-user";
-
-export default async function HomePage() {
-  const user = await getCurrentUser();
-
+export default function HomePage() {
   return (
     <main className="marketing-page marketing-page-compact">
       <header className="marketing-nav compact-nav">
@@ -30,15 +26,12 @@ export default async function HomePage() {
             Расскажите идею — о городе, семье, друзьях или особенном событии. AI поможет превратить
             её в оригинальную настольную игру с полем, карточками, правилами и собственным стилем.
           </p>
-          <Link className="marketing-primary-cta" href={user ? "/projects" : "/login"}>
-            <span aria-hidden="true">✦</span>{" "}
-            {user ? "Открыть мою игровую студию" : "Войти и создать игру"}
+          <Link className="marketing-primary-cta" href="/projects">
+            <span aria-hidden="true">✦</span> Создать свою игру
           </Link>
-          {!user ? (
-            <small className="compact-hero-auth-hint">
-              Сначала войдите в аккаунт — так идея, визуалы и PDF сохранятся в вашем проекте.
-            </small>
-          ) : null}
+          <small className="compact-hero-auth-hint">
+            Без регистрации: сразу откроется ваша личная гостевая студия.
+          </small>
         </div>
 
         <div className="compact-game-art">
