@@ -1,6 +1,6 @@
 export const gameTypes = ["board", "adventure", "cards", "party", "strategy"] as const;
 export const playerOptions = ["1–2", "2–4", "3–6", "6+"] as const;
-export const audienceOptions = ["family", "friends", "adults", "humor"] as const;
+export const audienceOptions = ["family", "friends", "colleagues", "adults", "humor"] as const;
 
 export type GameType = (typeof gameTypes)[number];
 export type PlayerOption = (typeof playerOptions)[number];
@@ -26,6 +26,7 @@ export const gameTypeNames: Record<GameType, string> = {
 export const audienceNames: Record<AudienceOption, string> = {
   family: "Семейная",
   friends: "Для компании",
+  colleagues: "Для коллег",
   adults: "18+",
   humor: "Юмор и лёгкость"
 };
@@ -94,9 +95,17 @@ export function getProjectBrief(description: string | null): GameBrief | null {
 export function describeGameBriefForAi(brief: GameBrief | null): string {
   if (!brief) return "No additional game setup was selected.";
 
+  const detail =
+    brief.audience === "adults"
+      ? "Use a grown-up playful tone without explicit sexual content, hate, or harassment."
+      : brief.audience === "humor"
+        ? "Use warm, original, light humour suitable for the chosen players."
+        : "Keep the tone welcoming and suitable for the chosen group.";
+
   return [
     `Game format: ${gameTypeNames[brief.gameType]}.`,
     `Players: ${brief.players}.`,
-    `Audience: ${audienceNames[brief.audience]}.`
+    `Audience: ${audienceNames[brief.audience]}.`,
+    detail
   ].join(" ");
 }

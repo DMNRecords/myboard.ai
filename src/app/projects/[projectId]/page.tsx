@@ -27,6 +27,7 @@ import {
 import { restoreGameVersionAction, saveGameDesignAction } from "./actions";
 import { generateGameVisualAction } from "./asset-actions";
 import { FirstGameGenerator } from "./first-game-generator";
+import { GameConceptTuner } from "./game-concept-tuner";
 import { GameWorkspacePreview } from "./game-workspace-preview";
 import { InitialVisualGenerator } from "./initial-visual-generator";
 import { PendingSubmitButton } from "../../pending-submit-button";
@@ -40,7 +41,8 @@ const notices: Record<string, string> = {
   aiGenerated: "AI создал первую версию игры.",
   aiStarter:
     "Создан редактируемый стартовый черновик: бесплатный AI не успел подготовить полный ответ.",
-  aiKey: "AI-провайдер отклонил ключ. Проверьте AI_API_KEY в Vercel и выполните Redeploy.",
+  aiKey:
+    "AI-провайдер отклонил ключ: он мог истечь или быть отозван. Обновите AI_API_KEY в Vercel и выполните Redeploy.",
   aiLimit: "Достигнут лимит бесплатного AI-тарифа. Повторите позже или смените провайдера.",
   aiModerated:
     "Этот запрос не подходит для генерации. Попробуйте безопасную оригинальную идею игры.",
@@ -182,6 +184,12 @@ export default async function ProjectEditorPage({
         </section>
       ) : (
         <div className="builder-shell">
+          <GameConceptTuner
+            brief={projectBrief}
+            language={project.language}
+            projectId={project.id}
+            style={project.style}
+          />
           <aside className="builder-sidebar" aria-label="Разделы конструктора">
             <span>РАЗДЕЛЫ ИГРЫ</span>
             <a href="#editor-overview">Идея и стиль</a>
@@ -324,7 +332,7 @@ export default async function ProjectEditorPage({
                   <dd>{design.duration}</dd>
                 </div>
               </dl>
-              <GameWorkspacePreview design={design} />
+              <GameWorkspacePreview design={design} projectId={project.id} />
               <h3>Ресурсы</h3>
               <form action={generateGameVisualFromForm} className="visual-generator">
                 <input name="projectId" type="hidden" value={project.id} />

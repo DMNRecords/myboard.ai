@@ -125,6 +125,33 @@ export async function renameOwnedProject(
   return data ? mapGameProject(data) : null;
 }
 
+export async function updateOwnedProjectSettings(
+  database: DatabaseClient,
+  input: {
+    ownerId: string;
+    projectId: string;
+    description: string;
+    language: ProjectLanguage;
+    style: string;
+  }
+): Promise<GameProject | null> {
+  const { data, error } = await database
+    .from("game_projects")
+    .update({
+      description: input.description,
+      language: input.language,
+      style: input.style
+    })
+    .eq("id", input.projectId)
+    .eq("owner_id", input.ownerId)
+    .select(projectColumns)
+    .maybeSingle();
+
+  throwOnDatabaseError(error, "update settings for");
+
+  return data ? mapGameProject(data) : null;
+}
+
 export async function archiveOwnedProject(
   database: DatabaseClient,
   input: { ownerId: string; projectId: string; archivedAt: Date }

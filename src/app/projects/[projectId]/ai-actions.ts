@@ -28,12 +28,20 @@ import {
 import { createOwnedGameVersion } from "@/modules/game-design/data/supabase-game-version-repository";
 import { getLatestOwnedGameVersion } from "@/modules/game-design/data/supabase-game-version-repository";
 import type { GameDesign } from "@/modules/game-design/domain/game-design";
-import { getOwnedProject } from "@/modules/projects/data/supabase-project-repository";
+import { isProjectLanguage } from "@/modules/projects/domain/project";
 import {
+  getOwnedProject,
+  updateOwnedProjectSettings
+} from "@/modules/projects/data/supabase-project-repository";
+import {
+  createProjectDescription,
   describeGameBriefForAi,
   getProjectBrief,
-  getProjectIdea
+  getProjectIdea,
+  isAudienceOption,
+  isPlayerOption
 } from "@/modules/projects/domain/game-brief";
+import { isGameVisualStyle } from "@/modules/projects/domain/game-style";
 
 export type AiActionResult =
   | { status: "success"; usedStarter?: boolean }
@@ -201,7 +209,22 @@ export async function generateFirstGameAction(formData: FormData): Promise<AiAct
     try {
       const reply = await generateGameDesignerReply({ instructions, message: generationPrompt });
       design = parseGeneratedGameDesign(reply, { forcePropertyEconomy: usePropertyEconomy });
-    } catch {
+    } catch (error) {
+      // A starter draft is helpful when a free provider is temporarily slow or
+      // produces malformed JSON. It must never conceal a revoked key or a
+      // wrong provider/model setting: those need an actionable message.
+      if (
+        error instanceof AiProviderRequestError &&
+        (error.status === 400 ||
+          error.status === 401 ||
+          error.status === 403 ||
+          error.status === 404 ||
+          error.status === 402 ||
+          error.status === 429)
+      ) {
+        throw error;
+      }
+
       design = createEditableStarterGame({
         projectTitle: project.title,
         idea: projectIdea,
@@ -229,7 +252,132 @@ export async function generateFirstGameAction(formData: FormData): Promise<AiAct
         return { status: "error", notice: "aiKey" };
       }
 
-      if (error.status === 429) {
+      if (error.status === 402 || error.status === 429) {
+        return { status: "error", notice: "aiLimit" };
+      }
+
+      if (error.status === 400 || error.status === 404) {
+        return { status: "error", notice: "aiSetup" };
+      }
+    }
+
+    return { status: "error", notice: "aiFailed" };
+  }
+}
+
+/**
+ * Re-themes a property game as a fresh version. Text and the visual direction
+ * are regenerated together, while the fixed economy blueprint continues to
+ * protect the printable component counts and balance.
+ */
+export async function retuneGameConceptAction(formData: FormData): Promise<AiActionResult> {
+  const user = await getCurrentUser();
+  const projectId = getFormValue(formData, "projectId");
+  const style = getFormValue(formData, "style");
+  const audience = getFormValue(formData, "audience");
+  const players = getFormValue(formData, "players");
+  const language = getFormValue(formData, "language");
+
+  if (
+    !user ||
+    !projectId ||
+    !isGameVisualStyle(style) ||
+    !isAudienceOption(audience) ||
+    !isPlayerOption(players) ||
+    !isProjectLanguage(language)
+  ) {
+    return { status: "error", notice: "aiFailed" };
+  }
+
+  if (!hasAiProviderConfig()) {
+    return { status: "error", notice: "aiSetup" };
+  }
+
+  try {
+    const database = await createSupabaseServerClient();
+    const [project, currentVersion] = await Promise.all([
+      getOwnedProject(database, { ownerId: user.id, projectId }),
+      getLatestOwnedGameVersion(database, { ownerId: user.id, projectId })
+    ]);
+    const idea = getProjectIdea(project?.description ?? null);
+
+    if (!project || !currentVersion || !idea) {
+      return { status: "error", notice: "aiFailed" };
+    }
+
+    const review = reviewChatPrompt(idea);
+
+    if (!review.allowed) {
+      await createModerationEvent(database, { ownerId: user.id, projectId, reason: review.reason });
+      return { status: "error", notice: "aiModerated" };
+    }
+
+    const promptCount = await countOwnedAiPromptsSince(database, {
+      ownerId: user.id,
+      since: startOfCurrentDay()
+    });
+
+    if (promptCount >= dailyPromptLimit) {
+      return { status: "error", notice: "aiQuota" };
+    }
+
+    const brief = { gameType: "board" as const, players, audience };
+    const requestLabel = `Пересобрать стиль игры: ${style}; аудитория: ${audience}; игроки: ${players}.`;
+    await createOwnedAiMessage(database, {
+      ownerId: user.id,
+      projectId,
+      role: "user",
+      content: requestLabel
+    });
+    const instructions = createFirstGameInstructions({
+      projectTitle: project.title,
+      idea,
+      style,
+      language,
+      brief: describeGameBriefForAi(brief),
+      mode: "property-economy"
+    });
+    const reply = await generateGameDesignerReply({
+      instructions,
+      message:
+        "Создай новую полную тематическую версию этой игры. Сохрани исходную идею, но измени тон, названия, карточки, валюту и визуальное направление согласно выбранным настройкам."
+    });
+    const design = parseGeneratedGameDesign(reply, { forcePropertyEconomy: true });
+    const updatedProject = await updateOwnedProjectSettings(database, {
+      ownerId: user.id,
+      projectId,
+      description: createProjectDescription(idea, brief),
+      language,
+      style
+    });
+
+    if (!updatedProject) {
+      return { status: "error", notice: "aiFailed" };
+    }
+
+    // Old art belongs to the former style. Start a clean visual package; the
+    // existing sequential visual generator will show progress after refresh.
+    await createOwnedGameVersion(database, {
+      ownerId: user.id,
+      projectId,
+      content: { ...design, assets: [] }
+    });
+    await createOwnedAiMessage(database, {
+      ownerId: user.id,
+      projectId,
+      role: "assistant",
+      content:
+        "Создана новая версия с обновлённой темой. Конструктор начинает собирать новый пакет визуалов."
+    });
+    revalidatePath(`/projects/${projectId}`);
+    return { status: "success" };
+  } catch (error) {
+    if (error instanceof AiProviderRequestError) {
+      if (error.status === 401 || error.status === 403) {
+        return { status: "error", notice: "aiKey" };
+      }
+
+      if (error.status === 402 || error.status === 429) {
         return { status: "error", notice: "aiLimit" };
       }
 

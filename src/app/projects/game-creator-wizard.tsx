@@ -3,21 +3,15 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
-import { createProjectAction } from "./actions";
+import { gameVisualStyleOptions } from "@/modules/projects/domain/game-style";
 
-const styles = [
-  { id: "classic", title: "Классика", icon: "♔" },
-  { id: "retro", title: "Ретро", icon: "✺" },
-  { id: "comic", title: "Мультик", icon: "☻" },
-  { id: "anime", title: "Аниме", icon: "✧" },
-  { id: "future", title: "Футуризм", icon: "◌" },
-  { id: "noir", title: "Нуар", icon: "◐" }
-] as const;
+import { createProjectAction } from "./actions";
 
 const playerOptions = ["1–2", "2–4", "3–6", "6+"] as const;
 const audienceOptions = [
   { id: "family", title: "Семейная", icon: "♥" },
   { id: "friends", title: "Для компании", icon: "☻" },
+  { id: "colleagues", title: "Для коллег", icon: "◫" },
   { id: "adults", title: "18+", icon: "✦" },
   { id: "humor", title: "Юмор", icon: "☼" }
 ] as const;
@@ -137,7 +131,7 @@ export function GameCreatorWizard() {
             <p>Это влияет на визуалы, тон правил и первый комплект компонентов.</p>
           </div>
           <div className="style-choice-grid">
-            {styles.map((styleOption) => (
+            {gameVisualStyleOptions.map((styleOption) => (
               <button
                 className={
                   style === styleOption.id ? "style-choice style-choice-active" : "style-choice"

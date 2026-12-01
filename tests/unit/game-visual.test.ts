@@ -29,6 +29,26 @@ describe("game visual prompt", () => {
     expect(isGameVisualKind("poster")).toBe(false);
   });
 
+  it("can focus a generated visual on one editable card without asking for card text in art", () => {
+    const prompt = buildGameVisualPrompt({
+      kind: "cards",
+      projectTitle: "Ночной город",
+      projectIdea: "Оригинальная игра о городе",
+      style: "noir",
+      design: temirtauGameTemplate,
+      card: {
+        id: "event-1",
+        category: "event",
+        title: "Неожиданный маршрут",
+        text: "Получите бонус за смелое решение."
+      }
+    });
+
+    expect(prompt).toContain("single tabletop event card");
+    expect(prompt).toContain("Неожиданный маршрут");
+    expect(prompt).toContain("never render the words themselves");
+  });
+
   it("chooses a visual set based on the game idea", () => {
     expect(
       getInitialGameVisualKinds({

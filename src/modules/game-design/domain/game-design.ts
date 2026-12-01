@@ -11,6 +11,8 @@ export type GameAsset = {
   url: string;
   description: string;
   kind?: "cover" | "box" | "board" | "cards" | "tokens" | "currency" | undefined;
+  /** When present, this visual belongs to one concrete card instead of a deck-wide art direction. */
+  componentId?: string | undefined;
 };
 
 export type GameVisualDirection = {

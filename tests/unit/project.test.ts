@@ -11,8 +11,13 @@ import {
 import {
   createProjectDescription,
   getProjectBrief,
-  getProjectIdea
+  getProjectIdea,
+  isAudienceOption
 } from "../../src/modules/projects/domain/game-brief";
+import {
+  getGameVisualStyleTitle,
+  isGameVisualStyle
+} from "../../src/modules/projects/domain/game-style";
 
 describe("project domain", () => {
   const createdAt = new Date("2026-11-12T10:00:00.000Z");
@@ -95,5 +100,12 @@ describe("project domain", () => {
       players: "3–6",
       audience: "friends"
     });
+  });
+
+  it("recognises the expanded audience and visual-style presets", () => {
+    expect(isAudienceOption("colleagues")).toBe(true);
+    expect(isGameVisualStyle("fantasy")).toBe(true);
+    expect(getGameVisualStyleTitle("mystic")).toBe("Мистика");
+    expect(isGameVisualStyle("watercolor")).toBe(false);
   });
 });

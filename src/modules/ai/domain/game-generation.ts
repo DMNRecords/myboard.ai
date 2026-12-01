@@ -338,8 +338,8 @@ function createPropertyEconomyStarterGame(input: {
     : `Opportunity Map: ${input.projectTitle}`;
   const visualDirection: GameVisualDirection = {
     artDirection: isRussian
-      ? `Оригинальная иллюстративная настольная игра по теме «${input.projectTitle}»`
-      : `Original illustrated tabletop game themed around “${input.projectTitle}”`,
+      ? `Оригинальная иллюстративная настольная игра в стиле «${input.style ?? "classic"}» по теме «${input.projectTitle}»`
+      : `Original ${input.style ?? "classic"} illustrated tabletop game themed around “${input.projectTitle}”`,
     palette:
       input.style === "noir"
         ? "графит, сливовый, приглушённое золото"
@@ -347,7 +347,15 @@ function createPropertyEconomyStarterGame(input: {
           ? "бирюза, коралл, солнечно-жёлтый"
           : input.style === "future"
             ? "индиго, лазурный, неоновый лиловый"
-            : "тёплый кремовый, глубокий фиолетовый, золото",
+            : input.style === "anime"
+              ? "небесно-голубой, сиреневый, сакура и чистый белый"
+              : input.style === "comic"
+                ? "яркий жёлтый, малиновый, лазурный и плотные чёрные контуры"
+                : input.style === "fantasy"
+                  ? "изумрудный, королевский фиолетовый, лунное золото"
+                  : input.style === "mystic"
+                    ? "ночной синий, дымчато-лиловый, свечное золото"
+                    : "тёплый кремовый, глубокий фиолетовый, золото",
     motif: isRussian
       ? "карта возможностей, знаки районов, мягкая фактура бумаги"
       : "opportunity map, district symbols, soft paper texture"

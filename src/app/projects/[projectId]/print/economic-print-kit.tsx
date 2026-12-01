@@ -58,7 +58,7 @@ function boxArt(design: GameDesign) {
 
 function themedArt(design: GameDesign, kind: "cards" | "currency") {
   return (
-    design.assets.find((asset) => asset.kind === kind)?.url ??
+    design.assets.find((asset) => asset.kind === kind && !asset.componentId)?.url ??
     design.assets.find((asset) => new RegExp(`AI:\\s*${kind}`, "i").test(asset.title))?.url
   );
 }
@@ -105,11 +105,13 @@ function PropertyBoard({ design }: { design: GameDesign }) {
 function GameCardSheet({
   cards,
   title,
-  art
+  art,
+  artByCardId
 }: {
   cards: GameCard[];
   title: string;
   art?: string | undefined;
+  artByCardId: Record<string, string | undefined>;
 }) {
   return (
     <section className="print-kit-sheet print-kit-card-sheet">
@@ -118,24 +120,28 @@ function GameCardSheet({
         <h2>{title}</h2>
       </header>
       <div className="print-kit-card-grid">
-        {cards.map((card) => (
-          <article
-            className="print-kit-card"
-            key={card.id}
-            style={
-              art
-                ? {
-                    backgroundImage: `linear-gradient(145deg, rgb(255 255 255 / 90%), rgb(241 231 255 / 88%)), url("${art}")`
-                  }
-                : undefined
-            }
-          >
-            <span>{card.category === "event" ? "СОБЫТИЕ" : "ВОЗМОЖНОСТЬ"}</span>
-            <h3>{card.title}</h3>
-            <p>{card.text}</p>
-            <small>MYBOARD.AI</small>
-          </article>
-        ))}
+        {cards.map((card) => {
+          const selectedArt = artByCardId[card.id] ?? art;
+
+          return (
+            <article
+              className="print-kit-card"
+              key={card.id}
+              style={
+                selectedArt
+                  ? {
+                      backgroundImage: `linear-gradient(145deg, rgb(255 255 255 / 90%), rgb(241 231 255 / 88%)), url("${selectedArt}")`
+                    }
+                  : undefined
+              }
+            >
+              <span>{card.category === "event" ? "СОБЫТИЕ" : "ВОЗМОЖНОСТЬ"}</span>
+              <h3>{card.title}</h3>
+              <p>{card.text}</p>
+              <small>MYBOARD.AI</small>
+            </article>
+          );
+        })}
       </div>
     </section>
   );
@@ -274,6 +280,11 @@ export function EconomicPrintKit({ design, profile, projectTitle, version }: Pri
   const cover = coverArt(design);
   const box = boxArt(design);
   const cardArt = themedArt(design, "cards");
+  const cardArtById = Object.fromEntries(
+    design.assets.flatMap((asset) =>
+      asset.kind === "cards" && asset.componentId ? [[asset.componentId, asset.url]] : []
+    )
+  );
   const currencyArt = themedArt(design, "currency");
 
   return (
@@ -405,6 +416,7 @@ export function EconomicPrintKit({ design, profile, projectTitle, version }: Pri
         chunks(deck.cards, cardsPerSheet).map((cards, index) => (
           <GameCardSheet
             art={cardArt}
+            artByCardId={cardArtById}
             cards={cards}
             key={`${deck.id}-${index}`}
             title={deck.title}

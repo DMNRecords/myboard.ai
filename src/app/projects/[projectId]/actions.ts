@@ -119,9 +119,66 @@ export async function saveGameDesignAction(formData: FormData): Promise<GameDesi
       decks,
       assets: updated.assets.map((asset) => ({
         ...asset,
-        kind: current.content.assets.find((currentAsset) => currentAsset.url === asset.url)?.kind
+        kind: current.content.assets.find((currentAsset) => currentAsset.url === asset.url)?.kind,
+        componentId: current.content.assets.find((currentAsset) => currentAsset.url === asset.url)
+          ?.componentId
       }))
     });
+  } catch {
+    return { status: "error" };
+  }
+}
+
+/**
+ * Saves one card independently from the broad manual-editor form.  A game
+ * version is immutable from the player's point of view: every compact change
+ * here becomes a new version, so an unwanted rewrite is always reversible.
+ */
+export async function updateGameCardAction(formData: FormData): Promise<GameDesignActionResult> {
+  const user = await getCurrentUser();
+  const projectId = valueFromForm(formData, "projectId");
+  const cardId = valueFromForm(formData, "cardId");
+  const title = valueFromForm(formData, "title").trim();
+  const text = valueFromForm(formData, "text").trim();
+
+  if (
+    !user ||
+    !projectId ||
+    !cardId ||
+    !title ||
+    !text ||
+    title.length > 120 ||
+    text.length > 900
+  ) {
+    return { status: "error" };
+  }
+
+  try {
+    const database = await createSupabaseServerClient();
+    const current = await getLatestOwnedGameVersion(database, {
+      ownerId: user.id,
+      projectId
+    });
+
+    if (!current || !current.content.cards.some((card) => card.id === cardId)) {
+      return { status: "error" };
+    }
+
+    const updateCard = <T extends { id: string; title: string; text: string }>(card: T): T =>
+      card.id === cardId ? { ...card, title, text } : card;
+    const cards = current.content.cards.map(updateCard);
+    const decks = current.content.decks?.map((deck) => ({
+      ...deck,
+      cards: deck.cards.map(updateCard)
+    }));
+
+    await createOwnedGameVersion(database, {
+      ownerId: user.id,
+      projectId,
+      content: { ...current.content, cards, decks }
+    });
+    revalidatePath(`/projects/${projectId}`);
+    return { status: "success" };
   } catch {
     return { status: "error" };
   }

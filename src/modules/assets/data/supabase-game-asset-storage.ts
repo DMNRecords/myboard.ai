@@ -10,7 +10,14 @@ type DatabaseClient = SupabaseClient<Database>;
 
 export async function uploadGeneratedGameVisual(
   database: DatabaseClient,
-  input: { ownerId: string; projectId: string; kind: GameVisualKind; image: Uint8Array }
+  input: {
+    ownerId: string;
+    projectId: string;
+    kind: GameVisualKind;
+    image: Uint8Array;
+    componentId?: string | undefined;
+    componentTitle?: string | undefined;
+  }
 ): Promise<GameAsset> {
   const fileName = `${input.kind}-${crypto.randomUUID()}.png`;
   const path = `${input.ownerId}/${input.projectId}/${fileName}`;
@@ -27,9 +34,12 @@ export async function uploadGeneratedGameVisual(
 
   return {
     id: crypto.randomUUID(),
-    title: `AI: ${input.kind}`,
+    title: input.componentTitle ? `AI: card ${input.componentTitle}` : `AI: ${input.kind}`,
     url: data.publicUrl,
-    description: `Сгенерированный визуал: ${input.kind}`,
-    kind: input.kind
+    description: input.componentTitle
+      ? `Сгенерированный визуал для карточки «${input.componentTitle}»`
+      : `Сгенерированный визуал: ${input.kind}`,
+    kind: input.kind,
+    componentId: input.componentId
   };
 }

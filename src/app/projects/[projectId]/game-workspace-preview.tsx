@@ -20,7 +20,13 @@ function previewCards(design: GameDesign) {
   return design.cards.slice(0, 3);
 }
 
-export function GameWorkspacePreview({ design }: { design: GameDesign }) {
+export function GameWorkspacePreview({
+  design,
+  projectId
+}: {
+  design: GameDesign;
+  projectId: string;
+}) {
   const mode = getGameMode(design);
   const cards = previewCards(design);
   const board = hasGameBoard(design) ? design.board : null;
@@ -41,6 +47,7 @@ export function GameWorkspacePreview({ design }: { design: GameDesign }) {
           concept={design.concept}
           decks={getGameDecks(design)}
           economy={design.economy}
+          projectId={projectId}
           title={board.title}
         />
       ) : board ? (

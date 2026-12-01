@@ -156,3 +156,126 @@ export async function generateGameVisualAction(formData: FormData): Promise<Imag
     return { status: "error", notice: "imageFailed" };
   }
 }
+
+/** Generates or replaces the artwork for exactly one game card. */
+export async function generateCardVisualAction(formData: FormData): Promise<ImageActionResult> {
+  const user = await getCurrentUser();
+  const projectId = getFormValue(formData, "projectId");
+  const cardId = getFormValue(formData, "cardId");
+
+  if (!user || !projectId || !cardId) {
+    return { status: "error", notice: "imageFailed" };
+  }
+
+  const imageConfigIssue = getImageProviderConfigIssue();
+
+  if (imageConfigIssue) {
+    const noticeByIssue = {
+      account: "imageSetupAccount",
+      key: "imageSetupKey",
+      model: "imageSetupModel",
+      provider: "imageSetupProvider"
+    } as const;
+
+    return { status: "error", notice: noticeByIssue[imageConfigIssue] };
+  }
+
+  try {
+    const database = await createSupabaseServerClient();
+    const [project, version] = await Promise.all([
+      getOwnedProject(database, { ownerId: user.id, projectId }),
+      getLatestOwnedGameVersion(database, { ownerId: user.id, projectId })
+    ]);
+
+    if (!project || !version) {
+      return { status: "error", notice: "imageFailed" };
+    }
+
+    const card = version.content.cards.find((candidate) => candidate.id === cardId);
+
+    if (!card) {
+      return { status: "error", notice: "imageFailed" };
+    }
+
+    const projectIdea = getProjectIdea(project.description) || project.title;
+    const projectReview = reviewChatPrompt(projectIdea);
+    const cardReview = reviewChatPrompt(`${card.title}\n${card.text}`);
+    const rejectedReview = !projectReview.allowed
+      ? projectReview
+      : !cardReview.allowed
+        ? cardReview
+        : null;
+
+    if (rejectedReview) {
+      await createModerationEvent(database, {
+        ownerId: user.id,
+        projectId,
+        reason: rejectedReview.reason
+      });
+      return { status: "error", notice: "imageModerated" };
+    }
+
+    const promptCount = await countOwnedImagePromptsSince(database, {
+      ownerId: user.id,
+      since: startOfCurrentDay()
+    });
+
+    if (promptCount >= dailyImageLimit) {
+      return { status: "error", notice: "imageQuota" };
+    }
+
+    await createOwnedAiMessage(database, {
+      ownerId: user.id,
+      projectId,
+      role: "user",
+      content: `Перерисовать иллюстрацию для карточки «${card.title}».`
+    });
+    const image = await generateGameVisual(
+      buildGameVisualPrompt({
+        kind: "cards",
+        projectTitle: project.title,
+        projectIdea,
+        style: project.style,
+        design: version.content,
+        mode: getGameMode(version.content),
+        card
+      })
+    );
+    const asset = await uploadGeneratedGameVisual(database, {
+      ownerId: user.id,
+      projectId,
+      kind: "cards",
+      image,
+      componentId: card.id,
+      componentTitle: card.title
+    });
+    await createOwnedGameVersion(database, {
+      ownerId: user.id,
+      projectId,
+      content: {
+        ...version.content,
+        assets: [...version.content.assets.filter((item) => item.componentId !== card.id), asset]
+      }
+    });
+    await createOwnedAiMessage(database, {
+      ownerId: user.id,
+      projectId,
+      role: "assistant",
+      content: `AI перерисовал иллюстрацию для карточки «${card.title}» и добавил её в новую версию.`
+    });
+    revalidatePath(`/projects/${projectId}`);
+    return { status: "success" };
+  } catch (error) {
+    if (error instanceof ImageProviderRequestError) {
+      if (error.status === 401 || error.status === 403) {
+        return { status: "error", notice: "imageKey" };
+      }
+
+      if (error.status === 429) {
+        return { status: "error", notice: "imageLimit" };
+      }
+    }
+
+    return { status: "error", notice: "imageFailed" };
+  }
+}

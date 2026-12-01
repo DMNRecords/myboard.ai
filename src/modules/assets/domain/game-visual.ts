@@ -1,6 +1,7 @@
 import {
   getGameMode,
   isPropertyEconomyGame,
+  type GameCard,
   type GameDesign,
   type GameMode
 } from "../../game-design/domain/game-design";
@@ -65,6 +66,7 @@ export function buildGameVisualPrompt(input: {
   style: string | null;
   design: GameDesign;
   mode?: GameMode | undefined;
+  card?: GameCard | undefined;
 }): string {
   const subject: Record<GameVisualKind, string> = {
     board:
@@ -77,13 +79,20 @@ export function buildGameVisualPrompt(input: {
     tokens: "a coordinated set of original player tokens, dice, trackers, and component markers"
   };
 
+  const cardSubject = input.card
+    ? "one original illustrated face for a single tabletop event card, with a clear visual focal point and generous clean space for MYBOARD to overlay the rule text"
+    : subject[input.kind];
+
   return [
-    `Create ${subject[input.kind]} for an original board game project.`,
+    `Create ${cardSubject} for an original board game project.`,
     `Project title: ${input.projectTitle}. Mode: ${input.mode ?? getGameMode(input.design)}. Concept: ${input.design.concept}.`,
     `User idea: ${input.projectIdea ?? "not provided"}. Visual style: ${input.style ?? "classic"}.`,
     input.design.visualDirection
       ? `Shared art direction: ${input.design.visualDirection.artDirection}. Palette: ${input.design.visualDirection.palette}. Motif: ${input.design.visualDirection.motif}.`
       : "Shared art direction: keep a coherent original tabletop-game look across the full set.",
+    input.card
+      ? `This illustration belongs to the card titled “${input.card.title}”. Its game effect is “${input.card.text}”. Depict the idea through symbols and characters only; never render the words themselves.`
+      : "",
     "Use one coherent art direction across every asset: consistent palette, materials, iconography, and mood.",
     "Make it print-ready, detailed, polished, and family-friendly unless the idea clearly requests a permitted different tone.",
     "Leave readable text, prices, game values, and card rules out of the image: MYBOARD adds them precisely in the final print layout.",
