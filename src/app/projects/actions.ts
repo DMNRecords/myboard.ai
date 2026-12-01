@@ -22,6 +22,7 @@ import {
   isGameType,
   isPlayerOption
 } from "@/modules/projects/domain/game-brief";
+import { isGameVisualStyle } from "@/modules/projects/domain/game-style";
 
 export type ProjectActionResult =
   { status: "error"; message: string } | { status: "success"; message: string; projectId?: string };
@@ -53,8 +54,7 @@ function unavailableProjectResult(): ProjectActionResult {
 }
 
 function normalizeStyle(value: string): string | null {
-  const allowedStyles = new Set(["noir", "retro", "comic", "anime", "classic", "future"]);
-  return allowedStyles.has(value) ? value : null;
+  return isGameVisualStyle(value) ? value : null;
 }
 
 export async function createProjectAction(formData: FormData): Promise<ProjectActionResult> {

@@ -40,7 +40,9 @@ const styleNames: Record<string, string> = {
   anime: "Аниме",
   classic: "Классика",
   comic: "Комикс",
+  fantasy: "Фэнтези",
   future: "Футуризм",
+  mystic: "Мистика",
   noir: "Нуар",
   retro: "Ретро"
 };

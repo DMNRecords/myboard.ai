@@ -2050,6 +2050,14 @@ textarea {
   padding: 0.95rem 1.4rem;
 }
 
+.compact-hero-auth-hint {
+  max-width: 25rem;
+  margin-top: -0.7rem;
+  color: #756d86;
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+
 .compact-game-art {
   display: grid;
   min-width: 0;
